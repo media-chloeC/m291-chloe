@@ -30,7 +30,6 @@
     {
       "id": "gourmande",
       "nom": "Gourmande",
-      "description": "Vert profond et corail, le thème d’origine.",
       "couleurs": {
         "texte": "#111111",
         "surface": "#FFFFFF",
@@ -48,7 +47,6 @@
     {
       "id": "chaleureuse",
       "nom": "Chaleureuse",
-      "description": "Terracotta et ambre, des tons de four et d’épices.",
       "couleurs": {
         "texte": "#111111",
         "surface": "#FFFFFF",
@@ -64,27 +62,8 @@
       }
     },
     {
-      "id": "ocean",
-      "nom": "Océan",
-      "description": "Bleu profond avec une touche d’orange.",
-      "couleurs": {
-        "texte": "#111111",
-        "surface": "#FFFFFF",
-        "fond-sombre": "#042C53",
-        "principal": "#0C447C",
-        "principal-vif": "#185FA5",
-        "teinte-claire": "#E6F1FB",
-        "teinte-moyenne": "#B5D4F4",
-        "accent-clair": "#FAC775",
-        "accent-fonce": "#854F0B",
-        "nav-inactif": "#B5D4F4",
-        "voile": "rgba(12, 68, 124, 0.55)"
-      }
-    },
-    {
       "id": "prune",
       "nom": "Prune",
-      "description": "Violet doux et rose, un style fruité.",
       "couleurs": {
         "texte": "#111111",
         "surface": "#FFFFFF",
