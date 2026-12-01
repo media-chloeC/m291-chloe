@@ -76,6 +76,8 @@ const ICONES = {
   'plus': '<path d="M12 5v14M5 12h14"/>',
   'chevron-right': '<path d="m9 6 6 6-6 6"/>',
   'x': '<path d="M18 6 6 18M6 6l12 12"/>',
+  'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
   'logo': '<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
   'book-marked': '<path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>'
 };
@@ -184,6 +186,49 @@ function retirerDesCollections(idRecette) {
   ecrireCollections(lireCollections().map(c => Object.assign({}, c, {
     recettes: c.recettes.filter(id => id !== idRecette)
   })));
+}
+
+/* Notes : une recette « réalisée » avec difficulté, recommandation et appréciation (1 à 5) */
+const ECHELLES = {
+  difficulte: {
+    titre: 'Difficulté',
+    libelles: ['Très facile', 'Facile', 'Moyenne', 'Difficile', 'Très difficile']
+  },
+  recommandation: {
+    titre: 'Recommandation',
+    libelles: ['Pas du tout', 'Peu', 'Moyennement', 'Beaucoup', 'Absolument']
+  },
+  appreciation: {
+    titre: 'Appréciation personnelle',
+    libelles: ['Déçu', 'Bof', 'Correct', 'Bon', 'Délicieux'],
+    visages: ['😞', '😕', '😐', '🙂', '😍']
+  }
+};
+
+function lireNotes() {
+  const notes = STORE.lire('notes', {});
+  return notes && typeof notes === 'object' && !Array.isArray(notes) ? notes : {};
+}
+
+function noteDe(idRecette) {
+  return lireNotes()[idRecette] || null;
+}
+
+function ecrireNote(idRecette, note) {
+  const notes = lireNotes();
+  if (note) notes[idRecette] = note; else delete notes[idRecette];
+  return STORE.ecrire('notes', notes);
+}
+
+function etoilesStatiques(valeur) {
+  const s = el('span', 'etoiles-statiques');
+  s.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= 5; i++) {
+    const e = icone('star');
+    if (i <= valeur) e.classList.add('etoile--pleine');
+    s.append(e);
+  }
+  return s;
 }
 
 function nomDeCollectionExiste(nom) {
@@ -550,9 +595,47 @@ function initRecette() {
   const etapes = el('ol');
   recette.etapes.forEach(t => etapes.append(el('li', null, t)));
 
+  /* « Réalisé » : mène à la page Noter ; une fois notée, la fiche affiche « Ma note » */
+  const lienNoter = 'noter.html?id=' + encodeURIComponent(recette.id);
+  const note = noteDe(recette.id);
+  let blocNote;
+  if (note) {
+    blocNote = el('section', 'bloc');
+    blocNote.append(el('h2', null, 'Ma note'));
+    const date = new Date(note.date);
+    if (!isNaN(date)) {
+      blocNote.append(el('p', 'note-date', 'Réalisée le ' + date.toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'));
+    }
+    Object.keys(ECHELLES).forEach(cle => {
+      const v = note[cle];
+      if (!v) return;
+      const echelle = ECHELLES[cle];
+      const ligneNote = el('p', 'note-ligne');
+      ligneNote.append(el('strong', null, echelle.titre + ' :'));
+      if (echelle.visages) {
+        const visage = el('span', null, echelle.visages[v - 1]);
+        visage.setAttribute('aria-hidden', 'true');
+        ligneNote.append(visage);
+      } else {
+        ligneNote.append(etoilesStatiques(v));
+      }
+      ligneNote.append(el('span', null, v + ' sur 5, ' + echelle.libelles[v - 1].toLowerCase()));
+      blocNote.append(ligneNote);
+    });
+    const modifier = el('a', 'btn-ligne', 'Modifier ma note');
+    modifier.href = lienNoter;
+    blocNote.append(modifier);
+  } else {
+    blocNote = el('a', 'btn btn--plein btn--realise');
+    blocNote.href = lienNoter;
+    blocNote.setAttribute('aria-label', 'Réalisé : noter cette recette');
+    blocNote.append(icone('check-circle'), 'Réalisé');
+  }
+
   zone.append(
     el('h1', null, recette.titre),
     infos,
+    blocNote,
     bloc('Description', el('p', null, recette.description)),
     blocIngredients,
     bloc('Préparation', etapes)
@@ -573,6 +656,7 @@ function initRecette() {
       STORE.ecrire('recettesPerso', lirePerso().filter(r => String(r.id) !== recette.id));
       STORE.ecrire('favoris', STORE.lire('favoris', []).filter(id => id !== recette.id));
       retirerDesCollections(recette.id);
+      ecrireNote(recette.id, null);
       location.href = 'index.html';
     });
     supprimer.addEventListener('blur', () => {
@@ -836,6 +920,137 @@ function initFavoris() {
   });
 
   rendre();
+}
+
+/* ---------- Noter une recette ---------- */
+
+/* Construit une échelle de 5 choix (étoiles ou visages) avec de vrais boutons radio :
+   navigation aux flèches du clavier, libellé complet pour les lecteurs d'écran. */
+function construireEchelle(nom, valeurInitiale) {
+  const echelle = ECHELLES[nom];
+  const zone = document.getElementById('echelle-' + nom);
+  const affichage = document.getElementById('valeur-' + nom);
+  const visages = Boolean(echelle.visages);
+  const labels = [];
+  let valeur = valeurInitiale || 0;
+
+  function majAffichage() {
+    if (!visages) labels.forEach((l, i) => l.classList.toggle('etoile--pleine', i < valeur));
+    affichage.textContent = valeur
+      ? valeur + ' sur 5 : ' + echelle.libelles[valeur - 1].toLowerCase()
+      : 'Pas encore choisie.';
+  }
+
+  echelle.libelles.forEach((libelle, i) => {
+    const n = i + 1;
+    const label = el('label', visages ? 'icone' : 'etoile');
+    const input = el('input');
+    input.type = 'radio';
+    input.name = nom;
+    input.value = String(n);
+    input.checked = n === valeur;
+    input.setAttribute('aria-label', visages
+      ? libelle
+      : n + (n > 1 ? ' étoiles' : ' étoile') + ' sur 5, ' + libelle.toLowerCase());
+
+    let dessin;
+    if (visages) {
+      dessin = el('span', 'icone__rond', echelle.visages[i]);
+      dessin.style.background = 'var(--blanc)';
+      dessin.setAttribute('aria-hidden', 'true');
+    } else {
+      dessin = el('span', 'etoile__icone');
+      dessin.append(icone('star'));
+    }
+
+    label.append(input, dessin);
+    zone.append(label);
+    labels.push(label);
+    input.addEventListener('change', () => {
+      valeur = n;
+      majAffichage();
+    });
+  });
+
+  majAffichage();
+  return { lire: () => valeur };
+}
+
+function initNoter() {
+  const id = new URLSearchParams(location.search).get('id');
+  const recette = recetteParId(id);
+  const formulaire = document.getElementById('form-note');
+  const titre = document.getElementById('titre-recette');
+
+  if (!recette) {
+    document.title = 'Recette introuvable — Yumnote';
+    document.getElementById('hero').hidden = true;
+    document.querySelector('.surtitre').hidden = true;
+    titre.textContent = 'Recette introuvable';
+    const retour = el('a', 'btn', 'Retour à l’accueil');
+    retour.href = 'index.html';
+    document.querySelector('.noter-tete').append(el('p', null, 'Cette recette n’existe pas ou a été retirée.'), retour);
+    return;
+  }
+
+  document.title = 'Noter ' + recette.titre + ' — Yumnote';
+  titre.textContent = recette.titre;
+
+  const image = document.getElementById('visuel');
+  image.setAttribute('aria-label', 'Illustration : ' + recette.titre.toLowerCase());
+  if (recette.photo) {
+    document.getElementById('visuel-emoji').replaceWith(photoDe(recette));
+  } else {
+    document.getElementById('visuel-emoji').textContent = recette.emoji;
+  }
+
+  const existante = noteDe(recette.id);
+  const echelles = {
+    difficulte: construireEchelle('difficulte', existante && existante.difficulte),
+    recommandation: construireEchelle('recommandation', existante && existante.recommandation),
+    appreciation: construireEchelle('appreciation', existante && existante.appreciation)
+  };
+
+  const lienRecetteFiche = 'recette.html?id=' + encodeURIComponent(recette.id);
+  document.getElementById('annuler').href = lienRecetteFiche;
+
+  const retirer = document.getElementById('retirer-note');
+  retirer.hidden = !existante;
+  retirer.addEventListener('click', () => {
+    ecrireNote(recette.id, null);
+    location.href = lienRecetteFiche;
+  });
+
+  const erreurs = document.getElementById('erreurs');
+  function montrerErreur(texte) {
+    erreurs.replaceChildren(el('p', null, texte));
+    erreurs.hidden = false;
+    erreurs.focus();
+  }
+
+  formulaire.addEventListener('change', () => { erreurs.hidden = true; });
+
+  formulaire.addEventListener('submit', e => {
+    e.preventDefault();
+    const note = {
+      realise: true,
+      date: existante && existante.date ? existante.date : new Date().toISOString(),
+      difficulte: echelles.difficulte.lire() || null,
+      recommandation: echelles.recommandation.lire() || null,
+      appreciation: echelles.appreciation.lire() || null
+    };
+    if (!note.difficulte && !note.recommandation && !note.appreciation) {
+      montrerErreur('Choisis au moins une note avant d’enregistrer.');
+      return;
+    }
+    if (!ecrireNote(recette.id, note)) {
+      montrerErreur('Impossible d’enregistrer ta note : l’espace de stockage du navigateur est plein ou indisponible.');
+      return;
+    }
+    location.href = lienRecetteFiche;
+  });
+
+  formulaire.hidden = false;
 }
 
 /* ---------- Ajout d'une recette ---------- */
@@ -1251,7 +1466,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     recette: initRecette,
     favoris: initFavoris,
     profil: initProfil,
-    ajouter: initAjouter
+    ajouter: initAjouter,
+    noter: initNoter
   };
   const init = pages[page];
   if (pret && init) init();

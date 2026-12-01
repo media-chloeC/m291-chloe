@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noter la recette — Yumnote</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="noter">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <div class="app">
+    <header class="hd">
+      <a class="brand" href="index.html"><span data-icon="logo"></span>Yumnote</a>
+      <nav class="hd__actions" aria-label="Recherche et favoris">
+        <a class="ib" href="recherche.html" aria-label="Rechercher une recette"><span data-icon="search"></span></a>
+        <a class="ib" href="favoris.html" aria-label="Mes favoris"><span data-icon="book-marked"></span></a>
+      </nav>
+    </header>
+
+    <main id="contenu">
+      <noscript><p class="vide">Yumnote a besoin de JavaScript pour noter une recette.</p></noscript>
+
+      <div class="noter-tete">
+        <p class="surtitre">Noter la recette</p>
+        <h1 id="titre-recette"></h1>
+      </div>
+
+      <div class="detail-hero noter-hero" id="hero">
+        <div class="detail-hero__img" id="visuel" role="img" aria-label="Illustration de la recette">
+          <span id="visuel-emoji" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <form class="noter-corps" id="form-note" novalidate hidden>
+        <div class="erreurs" id="erreurs" role="alert" tabindex="-1" hidden></div>
+
+        <fieldset class="groupe groupe--menthe">
+          <legend>Difficulté</legend>
+          <p class="aide">Quelle difficulté as-tu trouvée à la réaliser ?</p>
+          <div class="etoiles" id="echelle-difficulte"></div>
+          <p class="valeur" id="valeur-difficulte" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset class="groupe groupe--corail">
+          <legend>Recommandation</legend>
+          <p class="aide">La recommanderais-tu à quelqu’un ?</p>
+          <div class="etoiles" id="echelle-recommandation"></div>
+          <p class="valeur" id="valeur-recommandation" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset class="groupe groupe--theme">
+          <legend>Appréciation personnelle</legend>
+          <p class="aide">Qu’as-tu pensé du résultat ?</p>
+          <div class="icones visages" id="echelle-appreciation"></div>
+          <p class="valeur" id="valeur-appreciation" aria-live="polite"></p>
+        </fieldset>
+
+        <button class="btn btn--plein" type="submit">Enregistrer ma note</button>
+        <div class="noter-actions">
+          <a class="btn-ligne" id="annuler" href="index.html">Annuler</a>
+          <button class="btn-ligne" id="retirer-note" type="button" hidden>Retirer ma note</button>
+        </div>
+      </form>
+
+      <p class="sr-only" id="statut" role="status"></p>
+    </main>
+
+    <nav class="nv" aria-label="Navigation principale">
+      <a href="profil.html"><span data-icon="user"></span>Profil</a>
+      <a href="index.html"><span data-icon="home"></span>Accueil</a>
+      <a href="ajouter.html"><span class="nv__rond"><span data-icon="plus"></span></span>Ajouter</a>
+    </nav>
+  </div>
+</body>
+</html>
